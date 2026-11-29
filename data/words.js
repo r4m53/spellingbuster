@@ -113,7 +113,7 @@ export const lessons = groups.map((words, index) => ({
   id: `lesson-${String(index + 1).padStart(2, '0')}`,
   number: index + 1,
   title: lessonTitles[index],
-  description: `Practice these 15 words with ${heroes[index].name}. Your certificate will feature ${mathematicians[index].name} and a mathematical idea they helped develop.`,
+  description: `Practice these 15 words with ${heroes[index].name}. Pass with 13/15 to unlock the next lesson and earn points toward the weekly certificate.`,
   hero: heroes[index],
   mathematician: mathematicians[index],
   words: words.map((word) => ({

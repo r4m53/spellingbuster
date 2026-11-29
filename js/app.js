@@ -18,7 +18,7 @@ function loadProgress() {
     const data = JSON.parse(localStorage.getItem(KEY));
     if (data?.version === 2) {
       const defaults = freshProgress();
-      const state = { ...defaults, ...data, avatar: { ...DEFAULT_AVATAR, ...data.avatar }, weekly: { ...defaults.weekly, ...(data.weekly || {}) }, certificates: { ...defaults.certificates, ...(data.certificates || {}) } };
+      const state = { ...defaults, ...data, avatar: { ...DEFAULT_AVATAR, ...data.avatar }, weekly: { ...defaults.weekly, ...(data.weekly || {}) }, certificates: { weeks: Array.isArray(data.certificates?.weeks) ? data.certificates.weeks : [] } };
       if (state.weekly.weekKey !== weekKey()) {
         const history = [...(state.weekly.history || []), { weekKey: state.weekly.weekKey, points: state.weekly.points || 0, battles: state.weekly.battles || 0 }].slice(-12);
         state.weekly = { weekKey: weekKey(), points: 0, questions: {}, battles: 0, history };
@@ -48,7 +48,7 @@ function weekKey(date = new Date()) {
 }
 function freshProgress() {
   return { version:2, nickname:'Word Buster', avatar:{ ...DEFAULT_AVATAR }, lessons:{}, words:{}, answers:0, correct:0,
-    weekly:{ weekKey:weekKey(), points:0, questions:{}, battles:0, history:[] }, certificates:{ lessons:{}, weeks:[] } };
+    weekly:{ weekKey:weekKey(), points:0, questions:{}, battles:0, history:[] }, certificates:{ weeks:[] } };
 }
 function save() { localStorage.setItem(KEY, JSON.stringify(progress)); }
 function esc(value) { return String(value).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -120,14 +120,14 @@ function homeView() {
   <section class="stats-row shell"><article><strong>${masteredWords()}</strong><span>words mastered</span></article><article><strong>${accuracy}%</strong><span>overall accuracy</span></article><article><strong>${Object.values(progress.lessons).filter((l) => l.best >= LESSON_PASS_SCORE).length}/${lessons.length}</strong><span>lessons passed</span></article></section>
   <section class="home-grid shell"><div><span class="eyebrow">Your path</span><h2>Spelling season</h2><div class="lesson-list">${lessons.slice(0, 5).map((lesson, i) => lessonCard(lesson, i)).join('')}</div><a class="text-link" href="#lessons">See all ${lessons.length} lessons</a></div><aside class="coach-note"><span class="coach-icon">?</span><span class="eyebrow">Coach's note</span><h2>Errors are clues.</h2><p>Personal Training selects words that need more practice, plus a few you have not seen yet.</p><a class="button button-primary" href="#personal">Start my challenge</a></aside></section>`;
 }
-function lessonsView() { return `<section class="page-banner"><div class="shell"><span class="season-tag dark">Training zone</span><h1>Choose a lesson</h1><p>Pass with ${LESSON_PASS_SCORE}/${LESSON_QUESTIONS} to unlock the next lesson. Certificates are grouped by universe.</p></div></section><section class="shell lesson-hub"><div class="lesson-list">${lessons.map(lessonCard).join('')}</div></section>`; }
+function lessonsView() { return `<section class="page-banner"><div class="shell"><span class="season-tag dark">Training zone</span><h1>Choose a lesson</h1><p>Pass with ${LESSON_PASS_SCORE}/${LESSON_QUESTIONS} to unlock the next lesson. Correct answers add points toward the weekly certificate.</p></div></section><section class="shell lesson-hub"><div class="lesson-list">${lessons.map(lessonCard).join('')}</div></section>`; }
 function lessonCard(lesson, index) {
   const open = unlocked(index); const best = progress.lessons[lesson.id]?.best || 0;
-  const earned = Boolean(progress.certificates.lessons[lesson.id]);
-  return `<article class="lesson-card ${open ? '' : 'locked'}"><div class="lesson-number">${String(lesson.number).padStart(2,'0')}<img src="${lesson.hero.image}" alt=""></div><div><span class="eyebrow">${esc(lesson.hero.universe)} - ${earned ? 'Certificate earned' : open ? (best >= LESSON_PASS_SCORE ? `Best score ${best}/${LESSON_QUESTIONS}` : 'Ready to learn') : 'Locked - pass the previous lesson'}</span><h3>${esc(lesson.title)}</h3><p>${esc(lesson.description)}</p><div class="mini-roster">${lesson.words.slice(0,5).map((w) => `<span>${esc(w.word)}</span>`).join('')}<span>+10</span></div></div><a class="round-link" href="${open ? `#lesson/${lesson.id}` : '#lessons'}" aria-label="${open ? 'Open' : 'Locked'} ${esc(lesson.title)}">${open ? '>' : '?'}</a></article>`;
+  const status = !open ? 'Locked - pass the previous lesson' : best >= LESSON_PASS_SCORE ? `Passed - best score ${best}/${LESSON_QUESTIONS}` : 'Ready to learn';
+  return `<article class="lesson-card ${open ? '' : 'locked'}"><div class="lesson-number">${String(lesson.number).padStart(2,'0')}<img src="${lesson.hero.image}" alt=""></div><div><span class="eyebrow">${esc(lesson.hero.universe)} - ${status}</span><h3>${esc(lesson.title)}</h3><p>${esc(lesson.description)}</p><div class="mini-roster">${lesson.words.slice(0,5).map((w) => `<span>${esc(w.word)}</span>`).join('')}<span>+10</span></div></div><a class="round-link" href="${open ? `#lesson/${lesson.id}` : '#lessons'}" aria-label="${open ? 'Open' : 'Locked'} ${esc(lesson.title)}">${open ? '>' : '?'}</a></article>`;
 }
 function lessonView(lesson) {
-  return `<section class="page-banner"><div class="shell banner-inner"><div><span class="season-tag dark">Lesson ${String(lesson.number).padStart(2,'0')} - ${esc(lesson.hero.universe)}</span><h1>${esc(lesson.title)}</h1><p>${esc(lesson.description)}</p></div><div class="lesson-hero"><img src="${lesson.hero.image}" alt="${esc(lesson.hero.name)}"><strong>${esc(lesson.hero.name)}</strong><span>Your spelling partner</span></div></div></section><section class="shell training-content"><header class="section-heading"><div><span class="eyebrow">Meet the words</span><h2>Read, listen, remember</h2></div><p>Tap the speaker to hear each word, then read it in a sentence.</p></header><div class="word-grid">${lesson.words.map((entry, i) => `<article class="word-card"><span class="jersey">${String(i+1).padStart(2,'0')}</span><button class="speaker" type="button" data-speak="${esc(entry.word)}" aria-label="Hear ${esc(entry.word)}">?</button><h3>${esc(entry.word)}</h3><blockquote>${esc(entry.sentence)}</blockquote></article>`).join('')}</div><section class="coming-next"><span class="eyebrow">Ready to test yourself?</span><h2>15 questions. One spelling bee.</h2><p>${esc(lesson.hero.name)} will be with you. Each word appears once; pass with ${LESSON_PASS_SCORE}/${LESSON_QUESTIONS} to earn a certificate and unlock the next lesson.</p><div class="button-row"><a class="button button-primary" href="#battle/${lesson.id}">Start lesson challenge</a><a class="button button-secondary" href="#personal">Try personal challenge</a></div></section></section>`;
+  return `<section class="page-banner"><div class="shell banner-inner"><div><span class="season-tag dark">Lesson ${String(lesson.number).padStart(2,'0')} - ${esc(lesson.hero.universe)}</span><h1>${esc(lesson.title)}</h1><p>${esc(lesson.description)}</p></div><div class="lesson-hero"><img src="${lesson.hero.image}" alt="${esc(lesson.hero.name)}"><strong>${esc(lesson.hero.name)}</strong><span>Your spelling partner</span></div></div></section><section class="shell training-content"><header class="section-heading"><div><span class="eyebrow">Meet the words</span><h2>Read, listen, remember</h2></div><p>Tap the speaker to hear each word, then read it in a sentence.</p></header><div class="word-grid">${lesson.words.map((entry, i) => `<article class="word-card"><span class="jersey">${String(i+1).padStart(2,'0')}</span><button class="speaker" type="button" data-speak="${esc(entry.word)}" aria-label="Hear ${esc(entry.word)}">?</button><h3>${esc(entry.word)}</h3><blockquote>${esc(entry.sentence)}</blockquote></article>`).join('')}</div><section class="coming-next"><span class="eyebrow">Ready to test yourself?</span><h2>15 questions. One spelling bee.</h2><p>${esc(lesson.hero.name)} will be with you. Each word appears once; pass with ${LESSON_PASS_SCORE}/${LESSON_QUESTIONS} to unlock the next lesson. Correct answers add points toward the weekly certificate.</p><div class="button-row"><a class="button button-primary" href="#battle/${lesson.id}">Start lesson challenge</a><a class="button button-secondary" href="#personal">Try personal challenge</a></div></section></section>`;
 }
 
 function makeDistractors(word) {
@@ -199,9 +199,6 @@ function completeBattle() {
   if (battle.route === 'battle') {
     const result = progress.lessons[battle.lessonId] ||= { attempts:0, best:0 };
     result.attempts++; result.best = Math.max(result.best, battle.correct); result.completedAt = new Date().toISOString();
-    if (battle.correct >= LESSON_PASS_SCORE && !progress.certificates.lessons[battle.lessonId]) {
-      progress.certificates.lessons[battle.lessonId] = { lessonId:battle.lessonId, earnedAt:new Date().toISOString(), score:battle.correct, nickname:progress.nickname };
-    }
   }
   if (progress.weekly.points >= WEEKLY_GOAL && !progress.certificates.weeks.some((award) => award.weekKey === progress.weekly.weekKey)) {
     progress.certificates.weeks.push({ weekKey:progress.weekly.weekKey, earnedAt:new Date().toISOString(), points:progress.weekly.points, nickname:progress.nickname });
@@ -261,36 +258,17 @@ function weeklyHistoryView() {
   return `<section class="shell weekly-history"><header class="section-heading"><div><span class="eyebrow">Weekly mission</span><h2>${progress.weekly.points} / ${WEEKLY_GOAL} points this week</h2></div><a class="text-link" href="#trophy">Open Trophy Room →</a></header><div class="mission-track"><span style="width:${weeklyPercent()}%"></span></div><p>${progress.weekly.battles} challenge${progress.weekly.battles === 1 ? '' : 's'} completed this week. A certificate is awarded at ${WEEKLY_GOAL} points.</p><h3>Past weeks</h3>${rows.length ? `<div class="score-list">${rows.map((week) => `<div class="score-row"><span>★</span><strong>Week of ${esc(week.weekKey)}</strong><span>${week.points} pts · ${week.battles} challenges</span></div>`).join('')}</div>` : '<p>Your weekly history will appear here after the first Monday reset.</p>'}</section>`;
 }
 function trophyView() {
-  for (const lesson of lessons) {
-    if ((progress.lessons[lesson.id]?.best || 0) >= LESSON_PASS_SCORE && !progress.certificates.lessons[lesson.id]) {
-      progress.certificates.lessons[lesson.id] = { lessonId:lesson.id, earnedAt:progress.lessons[lesson.id].completedAt || new Date().toISOString(), score:progress.lessons[lesson.id].best, nickname:progress.nickname };
-    }
-  }
-  const earnedCount = Object.keys(progress.certificates.lessons).length + progress.certificates.weeks.length;
-  save();
-  const universeGroups = lessons.reduce((groups, lesson) => {
-    const group = groups.find((item) => item.name === lesson.hero.universe);
-    if (group) group.lessons.push(lesson); else groups.push({ name:lesson.hero.universe, lessons:[lesson] });
-    return groups;
-  }, []);
-  return `<section class="page-banner"><div class="shell"><span class="season-tag dark">Your achievements</span><h1>Trophy Room</h1><p>${earnedCount} certificate${earnedCount === 1 ? '' : 's'} earned. Pass a lesson with ${LESSON_PASS_SCORE}/${LESSON_QUESTIONS}, or complete the weekly 1,000-point mission.</p></div></section><section class="shell trophy-page"><h2>Lesson certificates</h2>${universeGroups.map((group) => `<section class="certificate-universe"><h3>${esc(group.name)}</h3><div class="trophy-grid">${group.lessons.map((lesson) => {
-    const award = progress.certificates.lessons[lesson.id];
-    return `<article class="trophy-card ${award ? 'earned' : 'locked'}"><img src="${lesson.hero.image}" alt="${esc(lesson.hero.name)}"><div><span class="eyebrow">${award ? `Earned - ${award.score}/${LESSON_QUESTIONS}` : 'Earn by passing this lesson'}</span><h3>${esc(lesson.title)}</h3><p>With ${esc(lesson.hero.name)} and ${esc(lesson.mathematician.name)}</p>${award ? `<a class="text-link" href="#certificate/${lesson.id}">View certificate</a>` : '<span class="locked-label">Not earned yet</span>'}</div></article>`;
-  }).join('')}</div></section>`).join('')}<h2>Weekly certificates</h2><div class="trophy-grid">${progress.certificates.weeks.length ? progress.certificates.weeks.map((award) => `<article class="trophy-card earned"><div class="trophy-medal">?</div><div><span class="eyebrow">Week of ${esc(award.weekKey)}</span><h3>Weekly Spelling Bee</h3><a class="text-link" href="#certificate/week-${esc(award.weekKey)}">View certificate</a></div></article>`).join('') : '<p>Complete the weekly 1,000-point mission to earn your first weekly certificate.</p>'}</div></section>`;
+  const earnedCount = progress.certificates.weeks.length;
+  return `<section class="page-banner"><div class="shell"><span class="season-tag dark">Weekly achievement</span><h1>Weekly Certificates</h1><p>${earnedCount} weekly certificate${earnedCount === 1 ? '' : 's'} earned. Reach ${WEEKLY_GOAL} points in a week to earn one.</p></div></section><section class="shell trophy-page"><div class="trophy-grid">${earnedCount ? progress.certificates.weeks.map((award) => `<article class="trophy-card earned"><div class="trophy-medal">★</div><div><span class="eyebrow">Week of ${esc(award.weekKey)}</span><h3>Weekly Spelling Bee</h3><a class="text-link" href="#certificate/week-${esc(award.weekKey)}">View certificate</a></div></article>`).join('') : `<p>Complete the weekly ${WEEKLY_GOAL}-point mission to earn your first certificate.</p>`}</div></section>`;
 }
 function certificateView(id) {
-  let title, subtitle, earnedAt, score, hero, mathematician, recipient;
-  if (id?.startsWith('week-')) {
-    const award = progress.certificates.weeks.find((item) => item.weekKey === id.slice(5));
-    if (!award) return trophyView();
-    title = 'Weekly Spelling Bee Champion'; subtitle = `Completed the ${WEEKLY_GOAL}-point weekly mission - ${award.points} points`;
-    earnedAt = award.earnedAt; score = 'Weekly Mission'; hero = lessons[0].hero; mathematician = lessons[0].mathematician; recipient = award.nickname;
-  } else {
-    const lesson = lessons.find((item) => item.id === id); const award = progress.certificates.lessons[id];
-    if (!lesson || !award) return trophyView();
-    title = `Spelling Buster - Lesson ${lesson.number}`; subtitle = lesson.title; earnedAt = award.earnedAt; score = `Challenge score: ${award.score}/${LESSON_QUESTIONS}`; hero = lesson.hero; mathematician = lesson.mathematician; recipient = award.nickname;
-  }
-  return `<section class="certificate-page shell"><div class="certificate-actions"><a class="text-link" href="#trophy">Trophy Room</a><button class="button button-primary" type="button" data-print>Print / Save as PDF</button></div><article class="certificate"><span class="certificate-kicker">SPELLING BUSTER WORD LEAGUE</span><div class="certificate-presenters"><img class="certificate-hero" src="${hero.image}" alt="${esc(hero.name)}"><div class="mathematician-note"><span class="eyebrow">${esc(hero.universe)} - Guest mathematician</span><strong>${esc(mathematician.name)}</strong><p>${esc(mathematician.message)}</p></div></div><h1>Certificate of Achievement</h1><p class="certificate-awarded">This certificate is proudly awarded to</p><h2>${esc(recipient || progress.nickname)}</h2><p>for mastering the spelling challenge</p><h3>${esc(title)}</h3><p>${esc(subtitle)}</p><div class="certificate-footer"><span>${new Date(earnedAt).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}</span><strong>${esc(score)}</strong></div><span class="certificate-stamp">?</span></article></section>`;
+  if (!id?.startsWith('week-')) return trophyView();
+  const award = progress.certificates.weeks.find((item) => item.weekKey === id.slice(5));
+  if (!award) return trophyView();
+  const hero = lessons[0].hero; const mathematician = lessons[0].mathematician;
+  const title = 'Weekly Spelling Bee Champion';
+  const subtitle = `Completed the ${WEEKLY_GOAL}-point weekly mission - ${award.points} points`;
+  return `<section class="certificate-page shell"><div class="certificate-actions"><a class="text-link" href="#trophy">Weekly Certificates</a><button class="button button-primary" type="button" data-print>Print / Save as PDF</button></div><article class="certificate"><span class="certificate-kicker">SPELLING BUSTER WORD LEAGUE</span><div class="certificate-presenters"><img class="certificate-hero" src="${hero.image}" alt="${esc(hero.name)}"><div class="mathematician-note"><span class="eyebrow">${esc(hero.universe)} - Guest mathematician</span><strong>${esc(mathematician.name)}</strong><p>${esc(mathematician.message)}</p></div></div><h1>Weekly Certificate of Achievement</h1><p class="certificate-awarded">This certificate is proudly awarded to</p><h2>${esc(award.nickname || progress.nickname)}</h2><p>for completing the weekly spelling mission</p><h3>${esc(title)}</h3><p>${esc(subtitle)}</p><div class="certificate-footer"><span>${new Date(award.earnedAt).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}</span><strong>${award.points} points</strong></div><span class="certificate-stamp">★</span></article></section>`;
 }
 function playerView() {
   const a = progress.avatar;

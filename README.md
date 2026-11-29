@@ -10,16 +10,16 @@ From the repository root, run:
 python -m http.server 8000
 ```
 
-Open `http://localhost:8000/SpellingBuster/`.
+Open `http://localhost:8000/`.
 
 ## How it works
 
 - Each lesson teaches fifteen words with a sentence and browser text-to-speech pronunciation.
 - Each lesson challenge presents all 15 lesson words once, using a mix of listen-and-type and multiple-choice questions. Personal Training remains a 20-question challenge.
-- A score of 13/15 passes a lesson and unlocks the next one.
+- A score of 13/15 passes a lesson and unlocks the next one; passing does not award an individual certificate.
 - Personal Training builds a 20-question challenge from missed, lower-accuracy, and new words in unlocked lessons.
-- Each lesson pass earns a printable certificate; a 1,000-point weekly mission earns another.
-- The player profile includes a customizable avatar, and each lesson has a character companion. Printable lesson certificates pair that hero with a mathematician and a short explanation of their contribution. The Trophy Room groups lessons by universe.
-- Lesson scores, word accuracy, weekly points, certificates, and avatar settings are stored locally in the browser under `spelling-buster-progress-v2`, separate from Verb Buster.
+- The only certificate is the printable weekly certificate, earned by reaching 1,000 points.
+- The player profile includes a customizable avatar, and each lesson has a character companion. The Trophy Room stores weekly certificates.
+- Lesson scores, word accuracy, weekly points, the weekly certificate, and avatar settings are stored locally in the browser under `spelling-buster-progress-v2`, separate from Verb Buster.
 
 The lesson content is in `data/words.js`; the app and styles are in `js/app.js` and `css/app.css`.
