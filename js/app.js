@@ -176,12 +176,13 @@ function questionView(q) {
   return `<span class="eyebrow">Choose the correct spelling</span><h2>Which word completes the sentence?</h2><p class="question-context">${esc(q.entry.sentence.replace(new RegExp(q.entry.word,'i'),'________'))}</p><div class="answer-options">${q.options.map((option,i)=>`<button class="answer-option" type="button" data-answer="${esc(option)}"><span>${String.fromCharCode(65+i)}</span>${esc(option)}</button>`).join('')}</div>`;
 }
 function feedbackView(q) {
-  const { correct, value } = battle.feedback; const word = q.entry.word;
-  return `<div class="feedback ${correct ? 'is-correct' : 'is-wrong'}"><span class="feedback-icon">${correct ? '✓' : '✎'}</span><div><span class="eyebrow">${correct ? 'That’s right!' : 'Let’s learn from it'}</span><h2>${correct ? 'Correct spelling' : `The word is ${esc(word)}`}</h2>${!correct ? `<p>You entered <strong>${esc(value)}</strong>. Look closely at the word, then say it aloud.</p>` : ''}<p class="question-context">${esc(q.entry.sentence)}</p><button class="listen-button" type="button" data-speak="${esc(word)}">🔊 Hear it again</button></div><button class="button button-primary" type="button" data-next>Continue →</button></div>`;
+  const { correct, value, pointsEarned } = battle.feedback; const word = q.entry.word;
+  return `<div class="feedback ${correct ? 'is-correct' : 'is-wrong'}"><span class="feedback-icon">${correct ? '✓' : '✎'}</span><div><span class="eyebrow">${correct ? 'That’s right!' : 'Let’s learn from it'}</span><h2>${correct ? 'Correct spelling' : `The word is ${esc(word)}`}</h2>${correct ? `<p class="feedback-points">+${pointsEarned} weekly points${pointsEarned === 0 ? ' · Already practiced this question this week' : ''}</p>` : `<p>You entered <strong>${esc(value)}</strong>. Look closely at the word, then say it aloud.</p>`}<p class="question-context">${esc(q.entry.sentence)}</p><button class="listen-button" type="button" data-speak="${esc(word)}">🔊 Hear it again</button></div><button class="button button-primary" type="button" data-next>Continue →</button></div>`;
 }
 function recordAnswer(q, value) {
   const correct = value.trim().toLocaleLowerCase('en-US') === q.entry.word.toLocaleLowerCase('en-US');
-  battle.feedback = { correct, value }; battle.correct += Number(correct);
+  const pointsBefore = progress.weekly.points;
+  battle.correct += Number(correct);
   progress.answers++; if (correct) progress.correct++;
   const rec = progress.words[q.entry.word] ||= { attempts:0, correct:0, streak:0, last:0 };
   rec.attempts++; rec.last = Date.now(); rec.streak = correct ? (rec.streak || 0) + 1 : 0; if (correct) rec.correct++;
@@ -190,6 +191,7 @@ function recordAnswer(q, value) {
     if (!weekly.firstCorrect) { progress.weekly.points += 10; weekly.firstCorrect = true; }
     else if (!weekly.reinforcement) { progress.weekly.points += 3; weekly.reinforcement = true; }
   }
+  battle.feedback = { correct, value, pointsEarned:progress.weekly.points - pointsBefore };
   save(); render();
 }
 function completeBattle() {
